@@ -12,6 +12,7 @@ priv struct Output {
 
 ///|
 /// Coarse value types, only as precise as the M emission needs.
+#derive(Eq)
 priv enum Ty {
   TNum
   TText
@@ -19,7 +20,7 @@ priv enum Ty {
   TDateTime
   TBool
   TAny
-} derive(Eq)
+}
 
 ///|
 fn ty_of_duckdb(t : String) -> Ty {
@@ -137,7 +138,7 @@ fn Ctx::step(
 /// `name = ref` when the relation did not produce a step of its own.
 fn Ctx::finish_named(
   self : Ctx,
-  mark : Int,
+  mark : Int32,
   rel_ref : String,
   name : String,
 ) -> String {

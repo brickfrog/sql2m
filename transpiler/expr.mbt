@@ -46,7 +46,7 @@ fn env1(f : Frame) -> Env {
 ///|
 priv struct MExpr {
   text : String
-  prec : Int
+  prec : Int32
   ty : Ty
   nullable : Bool
 }
@@ -82,7 +82,7 @@ const COALESCE = 20
 const IF = 10
 
 ///|
-fn wrap(e : MExpr, min : Int) -> String {
+fn wrap(e : MExpr, min : Int32) -> String {
   if e.prec < min {
     "(" + e.text + ")"
   } else {
@@ -101,7 +101,7 @@ fn call(f : String, args : Array[String], ty : Ty, nullable : Bool) -> MExpr {
 }
 
 ///|
-fn bin(op : String, prec : Int, a : MExpr, b : MExpr, ty : Ty) -> MExpr {
+fn bin(op : String, prec : Int32, a : MExpr, b : MExpr, ty : Ty) -> MExpr {
   {
     text: wrap(a, prec) + " " + op + " " + wrap(b, prec + 1),
     prec,
@@ -111,7 +111,7 @@ fn bin(op : String, prec : Int, a : MExpr, b : MExpr, ty : Ty) -> MExpr {
 }
 
 ///|
-fn join_op(op : String, prec : Int, parts : Array[MExpr]) -> MExpr {
+fn join_op(op : String, prec : Int32, parts : Array[MExpr]) -> MExpr {
   let texts = []
   let mut nullable = false
   for p in parts {
@@ -146,15 +146,15 @@ fn col_display(names : Array[String]) -> String {
 
 ///|
 /// Finds a column; returns (frame index, column).
-fn resolve(env : Env, names : Array[String]) -> (Int, FCol) raise Refuse {
+fn resolve(env : Env, names : Array[String]) -> (Int32, FCol) raise Refuse {
   let n = names.length()
   if n == 0 {
     raise Refuse("internal error: empty column reference")
   }
   let col = names[n - 1].to_lower()
   let qual = if n >= 2 { names[n - 2].to_lower() } else { "" }
-  let found : Array[(Int, FCol)] = []
-  let order : Array[Int] = []
+  let found : Array[(Int32, FCol)] = []
+  let order : Array[Int32] = []
   if env.prefer_last {
     for i = env.frames.length() - 1; i >= 0; i = i - 1 {
       order.push(i)
@@ -568,7 +568,7 @@ fn val_cast(
   env : Env,
   x : Expr,
   target : String,
-  scale : Int,
+  scale : Int32,
 ) -> MExpr raise Refuse {
   let mx = val(env, x)
   match target {
@@ -648,8 +648,8 @@ fn is_aggregate(e : Expr) -> Bool {
 fn arity(
   name : String,
   args : Array[Expr],
-  lo : Int,
-  hi : Int,
+  lo : Int32,
+  hi : Int32,
 ) -> Unit raise Refuse {
   if args.length() < lo || args.length() > hi {
     raise Refuse("\{name}() called with \{args.length()} arguments.")

@@ -5,6 +5,7 @@
 // downstream ever sees a construct it would have to guess about.
 
 ///|
+#derive(Eq, Debug)
 priv enum CmpOp {
   Eq
   Ne
@@ -14,19 +15,21 @@ priv enum CmpOp {
   Ge
   IsDistinct
   NotDistinct
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum Lit {
   LNull
   LBool(Bool)
   LNum(String)
   LText(String)
-  LDate(Int, Int, Int)
-  LDateTime(Int, Int, Int, Int, Int, Int)
-} derive(Eq, Debug)
+  LDate(Int32, Int32, Int32)
+  LDateTime(Int32, Int32, Int32, Int32, Int32, Int32)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum Expr {
   Col(Array[String])
   Const(Lit)
@@ -44,16 +47,17 @@ priv enum Expr {
   Between(Expr, Expr, Expr)
   Case(Array[(Expr, Expr)], Expr)
   /// target type id (upper case), decimal scale (-1 when not a decimal)
-  Cast(Expr, String, Int)
+  Cast(Expr, String, Int32)
   Coalesce(Array[Expr])
   /// x [NOT] IN (subquery)
   InSub(Expr, Query, Bool)
   Exists(Query)
   Window(Win)
-} derive(Eq, Debug)
+}
 
 ///|
 /// One end of a window frame.
+#derive(Eq, Debug)
 priv enum Bound {
   /// UNBOUNDED PRECEDING (as a start) / UNBOUNDED FOLLOWING (as an end)
   Unbounded
@@ -62,13 +66,14 @@ priv enum Bound {
   /// RANGE/GROUPS ... CURRENT ROW: the first (start) or last (end) peer
   CurrentPeer
   /// ROWS n PRECEDING
-  Preceding(Int)
+  Preceding(Int32)
   /// ROWS n FOLLOWING
-  Following(Int)
-} derive(Eq, Debug)
+  Following(Int32)
+}
 
 ///|
 /// `fname(args) OVER (PARTITION BY partitions ORDER BY orders frame)`.
+#derive(Eq, Debug)
 priv struct Win {
   /// lower case; `count` with no args is count(*)
   fname : String
@@ -78,33 +83,37 @@ priv struct Win {
   start : Bound
   end : Bound
   /// lag/lead offset (a whole number) and default value
-  offset : Int
+  offset : Int32
   default_ : Expr?
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv struct Cte {
   name : String
   aliases : Array[String]
   query : Query
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv struct OrderItem {
   expr : Expr
   desc : Bool
   nulls_first : Bool
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv struct Mods {
   distinct : Bool
   order : Array[OrderItem]
   limit : Expr?
   offset : Expr?
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum JoinKind {
   Inner
   Left
@@ -113,9 +122,10 @@ priv enum JoinKind {
   Semi
   Anti
   Cross
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum TableRef {
   /// table name, alias
   Base(String, String)
@@ -124,15 +134,17 @@ priv enum TableRef {
   /// kind, left, right, ON condition, USING columns, NATURAL
   Join(JoinKind, TableRef, TableRef, Expr?, Array[String], Bool)
   NoFrom
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv struct SelectItem {
   expr : Expr
   as_name : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv struct SelectNode {
   ctes : Array[Cte]
   items : Array[SelectItem]
@@ -143,22 +155,24 @@ priv struct SelectNode {
   having : Expr?
   qualify : Expr?
   mods : Mods
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum SetKind {
   Union
   UnionByName
   Except
   Intersect
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 priv enum Query {
   Select(SelectNode)
   /// kind, ALL, left, right, CTEs, modifiers
   SetOp(SetKind, Bool, Query, Query, Array[Cte], Mods)
-} derive(Eq, Debug)
+}
 
 // ---------------------------------------------------------------------------
 // JSON access helpers
@@ -610,7 +624,7 @@ fn decode_expr(e : Json) -> Expr raise Refuse {
 
 ///|
 /// A whole-number literal (window offsets, ntile buckets, nth_value n).
-fn whole_number(e : Expr, what : String) -> Int raise Refuse {
+fn whole_number(e : Expr, what : String) -> Int32 raise Refuse {
   match e {
     Const(LNum(s)) if digits_value(s, 0, s.length()) is Some(n) => n
     _ => raise Refuse("\{what} must be a whole-number literal.")
@@ -706,7 +720,7 @@ fn decode_window(e : Json) -> Win raise Refuse {
 
 ///|
 /// Casts of string literals (`DATE '2024-01-02'`, `true`) become literals.
-fn fold_cast(child : Expr, id : String, scale : Int) -> Expr raise Refuse {
+fn fold_cast(child : Expr, id : String, scale : Int32) -> Expr raise Refuse {
   match (child, id) {
     (Const(LText(s)), "BOOLEAN") =>
       match s.to_lower() {
@@ -733,7 +747,7 @@ fn fold_cast(child : Expr, id : String, scale : Int) -> Expr raise Refuse {
 }
 
 ///|
-fn digits_value(s : String, start : Int, len : Int) -> Int? {
+fn digits_value(s : String, start : Int32, len : Int32) -> Int32? {
   if start + len > s.length() {
     return None
   }
@@ -749,7 +763,7 @@ fn digits_value(s : String, start : Int, len : Int) -> Int? {
 }
 
 ///|
-fn parse_date(s : String) -> (Int, Int, Int)? {
+fn parse_date(s : String) -> (Int32, Int32, Int32)? {
   if s.length() != 10 || s[4] != '-' || s[7] != '-' {
     return None
   }
@@ -772,7 +786,7 @@ fn parse_datetime(s : String) -> Lit? {
   }
   match
     (
-      parse_date(s.view(end_offset=10).to_owned()),
+      parse_date(s.exact_view(end=10).to_owned()),
       digits_value(s, 11, 2),
       digits_value(s, 14, 2),
       digits_value(s, 17, 2),
@@ -837,12 +851,12 @@ fn decode_value(v : Json) -> Lit raise Refuse {
 }
 
 ///|
-fn insert_decimal_point(digits : String, scale : Int) -> String {
+fn insert_decimal_point(digits : String, scale : Int32) -> String {
   if scale <= 0 {
     return digits
   }
   let neg = digits.has_prefix("-")
-  let body = if neg { digits.view(start_offset=1).to_owned() } else { digits }
+  let body = if neg { digits.exact_view(start=1).to_owned() } else { digits }
   let padded = StringBuilder()
   for _ in 0..<(scale + 1 - body.length()) {
     padded.write_char('0')
@@ -854,8 +868,8 @@ fn insert_decimal_point(digits : String, scale : Int) -> String {
   if neg {
     sb.write_char('-')
   }
-  sb.write_string(p.view(end_offset=cut).to_owned())
+  sb.write_string(p.exact_view(end=cut).to_owned())
   sb.write_char('.')
-  sb.write_string(p.view(start_offset=cut).to_owned())
+  sb.write_string(p.exact_view(start=cut).to_owned())
   sb.to_string()
 }

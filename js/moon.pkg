@@ -2,6 +2,8 @@ import {
   "brickfrog/sql2m/transpiler",
 }
 
+pkgtype(kind: "foreign_library")
+
 options(
-  link: { "js": { "exports": [ "transpile" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

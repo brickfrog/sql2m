@@ -10,11 +10,10 @@
 pub fn transpile(ast_json : String, catalog_json : String) -> String {
   let result : Json = try {
     let m = compile_document(ast_json, catalog_json)
-    { "ok": true, "m": m.text.to_json(), "warnings": m.warnings.to_json() }
+    { "ok": true, "m": Json(m.text), "warnings": Json(m.warnings) }
   } catch {
-    Refuse(msg) => { "ok": false, "error": msg.to_json() }
-    err =>
-      { "ok": false, "error": ("internal error: " + err.to_string()).to_json() }
+    Refuse(msg) => { "ok": false, "error": Json(msg) }
+    err => { "ok": false, "error": Json("internal error: " + err.to_string()) }
   }
   result.stringify()
 }

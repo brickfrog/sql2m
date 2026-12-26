@@ -1250,7 +1250,7 @@ fn collect_aggs(e : Expr, acc : Array[Expr]) -> Unit {
 }
 
 ///|
-fn default_name(e : Expr, i : Int) -> String {
+fn default_name(e : Expr, i : Int32) -> String {
   match e {
     Col(names) => names[names.length() - 1]
     Func("count_star", _, _, _) => "count_star()"
